@@ -90,6 +90,14 @@ describe('shared Settings action acceptance contract', () => {
 });
 
 describe('photo safety acceptance contract', () => {
+  it('checks verification before mounting the account-specific photo picker', () => {
+    const scan = source('app/scan.tsx');
+    const guard = scan.indexOf('if (!userId || !hasVerifiedEmail)');
+    expect(guard).toBeGreaterThan(0);
+    expect(scan.indexOf('<VerifiedScan key={userId}')).toBeGreaterThan(guard);
+    expect(scan).toContain('Add ingredients manually');
+    expect(scan).toContain('Google may review images');
+  });
   it('discloses provider processing and review responsibility', () => {
     const scan = source('app/scan.tsx');
     const settings = source('app/settings.tsx');

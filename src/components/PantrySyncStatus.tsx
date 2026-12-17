@@ -4,6 +4,7 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Text } from '@/components/ui/Text';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { useAuthSession } from '@/lib/auth/useAuthSession';
+import { IS_DEMO } from '@/lib/demo';
 import { pantrySync, usePantrySyncState } from '@/lib/pantry-sync-live';
 import { space } from '@/theme/tokens';
 
@@ -11,6 +12,13 @@ import { space } from '@/theme/tokens';
 export function PantrySyncStatus() {
   const state = usePantrySyncState();
   const auth = useAuthSession();
+  if (IS_DEMO) {
+    return (
+      <Text variant="caption" tone="muted">
+        Sample pantry · Changes reset on refresh.
+      </Text>
+    );
+  }
   const account = auth.userId === state.userId ? auth.email : null;
   const message =
     state.phase === 'guest'

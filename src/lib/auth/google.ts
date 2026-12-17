@@ -3,6 +3,7 @@ import * as QueryParams from 'expo-auth-session/build/QueryParams';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
+import { IS_DEMO } from '@/lib/demo';
 import { supabase } from '@/lib/supabase';
 
 import {
@@ -43,7 +44,7 @@ export interface GoogleOAuthAdapterDependencies {
   getQueryParams(url: string): { errorCode: string | null; params: Record<string, string> };
 }
 
-WebBrowser.maybeCompleteAuthSession();
+if (!IS_DEMO) WebBrowser.maybeCompleteAuthSession();
 
 export function resolveWebRedirectUri(
   currentOrigin: string,

@@ -32,6 +32,7 @@ import {
 import type { DailyPlanPreference } from '@/engine/types';
 import { formatDuration, formatFriendlyDate } from '@/lib/format';
 import { syncMealPrepReminders } from '@/lib/meal-prep-notifications';
+import { IS_DEMO } from '@/lib/demo';
 import { toMealPrepReminderEntries } from '@/lib/meal-prep-reminder-view';
 import type { MealPrepReminderLeadMinutes } from '@/lib/meal-prep-reminder';
 import { buildWeekDays, defaultPlanMealTime } from '@/lib/plan-week-days';
@@ -681,7 +682,7 @@ function PlanSummary({
           rightAction={
             <SettingsAction
               onPress={() => router.push('/settings')}
-              accessibilityHint="Opens settings for reminder preferences"
+              accessibilityHint="Opens settings for kitchen and dietary preferences"
             />
           }
         />
@@ -863,7 +864,7 @@ function PlanSummary({
             accessibilityHint="Confirms purchased ingredients and adds them to your pantry"
           />
         ) : null}
-        {plan.status === 'confirmed' ? (
+        {!IS_DEMO && plan.status === 'confirmed' ? (
           <PrimaryButton
             label="Open Reminders"
             variant="ghost"
@@ -871,7 +872,11 @@ function PlanSummary({
             accessibilityHint="Opens reminders for this confirmed weekly plan"
           />
         ) : null}
-        {plan.status === 'confirmed' ? (
+        {IS_DEMO ? (
+          <Text variant="caption" tone="muted">
+            This demo plan resets on refresh.
+          </Text>
+        ) : plan.status === 'confirmed' ? (
           Platform.OS === 'web' ? (
             <Text variant="caption" tone="muted">
               Reminders are unavailable on the web. Your plan is still saved.

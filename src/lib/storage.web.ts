@@ -1,3 +1,5 @@
+import { IS_DEMO } from '@/lib/demo';
+
 /**
  * The web implementation of the key-value store. Metro resolves this file in
  * place of `storage.ts` for the web bundle, which is the point: the native
@@ -27,7 +29,8 @@
 const memoryFallback = new Map<string, string>();
 
 function backing(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
-  if (typeof globalThis.localStorage === 'undefined') {
+  // Demo edits only live until reload, even on a host with an existing kitchen.
+  if (IS_DEMO || typeof globalThis.localStorage === 'undefined') {
     return {
       getItem: (key: string) => memoryFallback.get(key) ?? null,
       setItem: (key: string, value: string) => void memoryFallback.set(key, value),

@@ -12,6 +12,14 @@ describe('app gate routing', () => {
     expect(needsRouteReplacement('auth', '/login')).toBe(false);
   });
 
+  it('allows the plans page without opening the kitchen to a visitor', () => {
+    for (const target of ['/login', '/(onboarding)/equipment', '/'] as const) {
+      expect(rootRouteIsAvailable('membership', 'ready', target)).toBe(true);
+      expect(needsRouteReplacement('membership', target)).toBe(false);
+    }
+    expect(rootRouteIsAvailable('settings', 'ready', '/login')).toBe(false);
+  });
+
   it('routes a first-time visitor to login without exposing the kitchen', () => {
     expect(needsRouteReplacement(undefined, '/login')).toBe(true);
     expect(rootRouteIsAvailable('login', 'ready', '/login')).toBe(true);

@@ -1,6 +1,7 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { checkoutReturnMessage } from '@/lib/subscription-checkout';
 import appConfig from '../app.json';
-import { useState } from 'react';
+import { useState, type PropsWithChildren } from 'react';
 import {
   Alert,
   Linking,
@@ -27,6 +28,7 @@ import {
   type MealPrepReminderLeadMinutes,
 } from '@/lib/meal-prep-reminder';
 import { trackSettingsUpdated } from '@/lib/analytics';
+import { IS_DEMO } from '@/lib/demo';
 import type { BodyGoal } from '@/contracts/meal-journeys';
 import {
   formatMeasurement,
@@ -123,6 +125,8 @@ const DEFAULT_ATTRIBUTIONS: readonly CatalogAttribution[] = BUNDLED_CATALOG_ATTR
  */
 export default function SettingsScreen() {
   const router = useRouter();
+  const { checkout } = useLocalSearchParams<{ checkout?: string }>();
+  const checkoutMessage = checkoutReturnMessage(checkout);
   const { color } = useTheme();
   const { isAuthenticated, isLoading: isAuthLoading, email } = useAuthSession();
 
@@ -355,11 +359,13 @@ export default function SettingsScreen() {
       <View style={styles.header}>
         <Text variant="display">Settings</Text>
         <Text variant="body" tone="muted">
-          Manage your appearance, kitchen setup, and dietary preferences.
+          {IS_DEMO
+            ? 'Change the sample kitchen and dietary preferences. Refresh to reset the demo.'
+            : 'Manage your appearance, kitchen setup, and dietary preferences.'}
         </Text>
       </View>
 
-      <View style={styles.section}>
+      <FullAppSection>
         <Text variant="heading">Account</Text>
         <Card variant="alt">
           {isAuthLoading ? (
@@ -394,14 +400,31 @@ export default function SettingsScreen() {
             </>
           )}
         </Card>
-      </View>
+      </FullAppSection>
 
-      <View style={styles.section}>
+      {!IS_DEMO && Platform.OS === 'web' && (
+        <View style={styles.section}>
+          <Text variant="heading">Plans</Text>
+          {checkoutMessage && (
+            <Text variant="body" accessibilityLiveRegion="polite">
+              {checkoutMessage}
+            </Text>
+          )}
+          <PrimaryButton
+            label="Compare Free and Plus"
+            variant="secondary"
+            onPress={() => router.push('/membership')}
+            accessibilityHint="See the free beta and upcoming subscription features"
+          />
+        </View>
+      )}
+
+      <FullAppSection>
         <Text variant="heading">Pantry sync</Text>
         <Card variant="alt">
           <PantrySyncStatus />
         </Card>
-      </View>
+      </FullAppSection>
 
       {/* Theme / Appearance Section */}
       <View style={styles.section}>
@@ -483,7 +506,7 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      <View style={styles.section}>
+      <FullAppSection>
         <Text variant="heading">Goals & portions</Text>
         <Text variant="caption" tone="muted">
           Choose a goal to guide meal recommendations. Height and weight are optional and stay on
@@ -620,8 +643,8 @@ export default function SettingsScreen() {
             accessibilityHint="Permanently removes your goal, height, and weight from this device"
           />
         </View>
-      </View>
-      <View style={styles.section}>
+      </FullAppSection>
+      <FullAppSection>
         <Text variant="heading">Meal-prep reminders</Text>
         <Text variant="caption" tone="muted">
           Get a reminder when a future weekly meal-prep plan needs you to start cooking.
@@ -667,7 +690,7 @@ export default function SettingsScreen() {
             </View>
           </View>
         ) : null}
-      </View>
+      </FullAppSection>
 
       {/* Attribution & About Section */}
       <Card>
@@ -699,7 +722,8 @@ export default function SettingsScreen() {
           </Text>
           <Text variant="caption" tone="muted">
             Photo results are suggestions. DecisionEats does not save scan photos after the request,
-            but its third-party photo-recognition provider&apos;s data-handling terms apply.
+            but Google Gemini, our third-party photo-recognition provider, may review and use images
+            to improve its products on the free tier.
           </Text>
           {attributions.map((item) =>
             item.url && isHttpsUrl(item.url) ? (
@@ -806,7 +830,7 @@ export default function SettingsScreen() {
       </View>
 
       {/* Danger / Reset Zone */}
-      <View style={styles.section}>
+      <FullAppSection>
         <Text variant="heading">Data & Reset</Text>
         <Text variant="caption" tone="muted">
           Clear the guest pantry, local preferences and body data, and restart onboarding. Your
@@ -835,9 +859,13 @@ export default function SettingsScreen() {
             accessibilityHint="Asks for confirmation to reset local data"
           />
         )}
-      </View>
+      </FullAppSection>
     </Screen>
   );
+}
+
+function FullAppSection({ children }: PropsWithChildren) {
+  return IS_DEMO ? null : <View style={styles.section}>{children}</View>;
 }
 
 const styles = StyleSheet.create({

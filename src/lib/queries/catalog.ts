@@ -8,9 +8,11 @@ import {
   normalizeCandidateRequest,
   type CatalogCandidateRequest,
 } from '@/lib/catalog';
+import { IS_DEMO } from '@/lib/demo';
 import { queryKeys } from '@/lib/queries/keys';
 
 function hasSupabaseConfig(): boolean {
+  if (IS_DEMO) return false;
   return Boolean(process.env.EXPO_PUBLIC_SUPABASE_URL && process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY);
 }
 

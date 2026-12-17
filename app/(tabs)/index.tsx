@@ -15,6 +15,7 @@ import { Card } from '@/components/ui/Card';
 import { FoodGenreOptions } from '@/components/FoodGenreOptions';
 import { Header } from '@/components/ui/Header';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { RecipeImage } from '@/components/ui/RecipeImage';
 import { RecommendationSections } from '@/components/ui/RecommendationSections';
 import { SettingsAction } from '@/components/ui/SettingsAction';
 import { RelaxationBanner } from '@/components/ui/RelaxationBanner';
@@ -26,6 +27,7 @@ import { decideWithRelaxation } from '@/engine/relax';
 import type { Bucket, Minutes } from '@/engine/types';
 import { getResponsiveLayout } from '@/components/ui/responsive-layout';
 import { formatCuisine, formatDuration } from '@/lib/format';
+import { IS_DEMO } from '@/lib/demo';
 import {
   trackConstraintRelaxed,
   trackPantryFilterSubmitted,
@@ -379,7 +381,7 @@ function TimePrompt({
             <View style={styles.brandGreeting}>
               <BrandLockup compact />
               <Text variant="caption" tone="muted">
-                {greeting()}
+                {IS_DEMO ? 'Demo kitchen · Refresh to reset' : greeting()}
               </Text>
             </View>
             <SettingsAction onPress={() => router.push('/settings')} />
@@ -430,7 +432,8 @@ function TimePrompt({
               style={styles.pantryLink}
             >
               <Text variant="caption" tone="muted">
-                Pantry · {pantryCount} {pantryCount === 1 ? 'item' : 'items'}
+                {IS_DEMO ? 'Edit sample pantry' : 'Pantry'} · {pantryCount}{' '}
+                {pantryCount === 1 ? 'item' : 'items'}
               </Text>
             </Pressable>
           ) : null}
@@ -438,10 +441,20 @@ function TimePrompt({
 
         {responsive.isDesktop ? (
           <Card variant="alt" style={styles.contextPanel}>
-            <Text variant="heading">Your kitchen, ready when you are</Text>
+            {IS_DEMO && (
+              <RecipeImage
+                recipeId="hc-staple-grilled-cheese"
+                title="Classic Grilled Cheese"
+                style={{ width: '100%', height: 240 }}
+              />
+            )}
+            <Text variant="heading">
+              {IS_DEMO ? 'Try the sample pantry' : 'Your kitchen, ready when you are'}
+            </Text>
             <Text variant="body" tone="muted">
-              DecisionEats filters every suggestion against the {pantryCount} ingredient
-              {pantryCount === 1 ? '' : 's'} in your pantry.
+              {IS_DEMO
+                ? 'Choose a time and tap Show me meals. Change a few ingredients in Pantry to see how the suggestions change.'
+                : `DecisionEats filters every suggestion against the ${pantryCount} ingredient${pantryCount === 1 ? '' : 's'} in your pantry.`}
             </Text>
             <Pressable
               accessible

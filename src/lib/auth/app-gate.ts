@@ -16,7 +16,7 @@ const APP_ROUTE_NAMES = [
   'cook/[id]',
 ] as const;
 
-const PUBLIC_ROUTE_NAMES = ['login', 'auth/callback', 'auth/reset-password'] as const;
+const PUBLIC_ROUTE_NAMES = ['login', 'membership', 'auth/callback', 'auth/reset-password'] as const;
 
 export const ROOT_ROUTE_NAMES = [
   'loading',
@@ -32,7 +32,7 @@ export function needsRouteReplacement(
   target: AuthRoute,
   preserveLogin = false
 ): boolean {
-  if (currentSegment === 'auth') return false;
+  if (currentSegment === 'auth' || currentSegment === 'membership') return false;
   if (target === '/login') return currentSegment !== 'login';
   if (currentSegment === 'login' && preserveLogin) return false;
   if (target === '/(onboarding)/equipment') {

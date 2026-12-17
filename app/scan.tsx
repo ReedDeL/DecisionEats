@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { PantrySyncStatus } from '@/components/PantrySyncStatus';
+import { useAuthSession } from '@/lib/auth/useAuthSession';
 import { usePantrySyncState } from '@/lib/pantry-sync-live';
 import { CameraCapture } from '@/components/CameraCapture';
 import { CandidateRow } from '@/components/ui/CandidateRow';
@@ -39,6 +40,46 @@ type Phase = 'capture' | 'analyzing' | 'review';
  * three days later as a recipe suggestion that makes no sense.
  */
 export default function ScanScreen() {
+  const router = useRouter();
+  const { isLoading, userId, hasVerifiedEmail } = useAuthSession();
+  const ready = useKitchenStore((state) => state.onboardingDone);
+  const back = ready ? '/pantry' : '/(onboarding)/staples';
+  if (isLoading)
+    return (
+      <Screen>
+        <LoadingSkeleton label="Checking scan access…" />
+      </Screen>
+    );
+  if (!userId || !hasVerifiedEmail) {
+    return (
+      <Screen header={<Header fallbackHref={back} />}>
+        <Text variant="display">Photo scans need a verified account</Text>
+        <Text variant="body">
+          {userId
+            ? 'Confirm the email on your account before taking a photo.'
+            : 'Sign in to scan your pantry, or keep adding ingredients by hand for free.'}
+        </Text>
+        {!userId && (
+          <PrimaryButton
+            label="Sign in or create account"
+            onPress={() => router.push({ pathname: '/login', params: { intent: 'account' } })}
+            accessibilityHint="Opens account sign-in"
+          />
+        )}
+        <PrimaryButton
+          label="Add ingredients manually"
+          variant="secondary"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace(back))}
+          accessibilityHint="Returns to pantry entry without taking a photo"
+        />
+      </Screen>
+    );
+  }
+  // Switching accounts must discard any pending photos and recognition results.
+  return <VerifiedScan key={userId} />;
+}
+
+function VerifiedScan() {
   const router = useRouter();
   const { color } = useTheme();
   const addPantryItems = useKitchenStore((state) => state.addPantryItems);
@@ -268,10 +309,10 @@ export default function ScanScreen() {
         <Card variant="alt">
           <Text variant="bodyStrong">Photo safety</Text>
           <Text variant="caption" tone="muted">
-            Photos are sent to a third-party photo-recognition provider for this request.
-            DecisionEats does not save the photos after the request, but the provider&apos;s
-            data-handling terms apply. Do not include people, documents, or personal details. Always
-            review the results: this feature is not medical or allergy-safety advice.
+            Photos go to Google Gemini, our third-party photo-recognition provider. DecisionEats
+            does not save photos after the request. Google may review images and use them to improve
+            its products on the free tier. Do not include people, documents, or personal details.
+            Always review the results. This feature is not medical or allergy-safety advice.
           </Text>
         </Card>
 
@@ -328,8 +369,7 @@ export default function ScanScreen() {
               ))}
             </ScrollView>
             <Text variant="caption" tone="muted">
-              Tap a photo to remove it. DecisionEats does not save photos after the request; only
-              the ingredients you confirm continue into your pantry.
+              Tap a photo to remove it. Only the ingredients you confirm go into your pantry.
             </Text>
           </View>
         ) : null}

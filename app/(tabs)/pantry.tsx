@@ -13,6 +13,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { groupPantryIngredients, PantryFilters } from '@/components/PantryFilters';
+import { getPantryRowInfo } from '@/components/PantryNutrition';
+import { IS_DEMO } from '@/lib/demo';
 import { IngredientChecklist } from '@/components/ui/IngredientChecklist';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { getResponsiveLayout } from '@/components/ui/responsive-layout';
@@ -46,6 +49,8 @@ export default function PantryScreen() {
     pantrySyncState.phase === 'loading' ||
     (pantrySyncState.userId !== null && pantrySyncState.householdId === null);
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<string | null>(null);
+  const [showNutrition, setShowNutrition] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   useEffect(() => {
     const showSub = Keyboard.addListener('keyboardDidShow', () => setIsKeyboardVisible(true));
@@ -57,6 +62,11 @@ export default function PantryScreen() {
   }, []);
 
   const [recommendationLimit, setRecommendationLimit] = useState(INITIAL_PANTRY_RECOMMENDATIONS);
+  const groups = useMemo(() => groupPantryIngredients(pantry), [pantry]);
+  const filtered = category === null ? undefined : groups.get(category);
+  useEffect(() => {
+    if (category !== null && !filtered) setCategory(null);
+  }, [category, filtered]);
 
   const recommendationCandidates = useMemo(
     () => getPantryRecommendationCandidates(pantry, PANTRY_STARTER_IDS),
@@ -90,7 +100,7 @@ export default function PantryScreen() {
   }, [recommendationLimit, recommendationCandidates.length]);
 
   const checklistFooter = useMemo(() => {
-    if (query.trim()) return null;
+    if (query.trim() || filtered) return null;
 
     return (
       <View style={styles.showMoreContainer}>
@@ -114,6 +124,7 @@ export default function PantryScreen() {
     );
   }, [
     query,
+    filtered,
     hasMoreRecommendations,
     recommendationLimit,
     visibleRecommendationCount,
@@ -141,14 +152,15 @@ export default function PantryScreen() {
     if (!pantryLocked) router.push('/scan');
   };
 
-  const bottomPadding = responsive.isDesktop ? space.xl : 88 + Math.max(space.md, insets.bottom);
+  const bottomPadding =
+    IS_DEMO || responsive.isDesktop ? space.xl : 88 + Math.max(space.md, insets.bottom);
 
   return (
     <Screen scroll={false}>
       <View style={styles.page}>
         <View style={styles.headerRow}>
           <View style={styles.intro}>
-            <Text variant="display">Your pantry</Text>
+            <Text variant={width < 480 ? 'title' : 'display'}>Your pantry</Text>
             <Text variant="body" tone="muted">
               {pantry.length} {pantry.length === 1 ? 'ingredient' : 'ingredients'} checked.
             </Text>
@@ -167,7 +179,10 @@ export default function PantryScreen() {
           <View style={styles.searchRow}>
             <TextInput
               value={query}
-              onChangeText={setQuery}
+              onChangeText={(value) => {
+                setCategory(null);
+                setQuery(value);
+              }}
               placeholder="Search ingredients"
               placeholderTextColor={color.textMuted}
               accessibilityLabel="Search ingredients"
@@ -193,7 +208,7 @@ export default function PantryScreen() {
             ) : null}
           </View>
 
-          {responsive.isDesktop ? (
+          {!IS_DEMO && responsive.isDesktop ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Scan pantry with a photo"
@@ -221,11 +236,22 @@ export default function PantryScreen() {
           <PantrySyncStatus />
 
           <IngredientChecklist
-            ids={ids}
+            ids={filtered ?? ids}
             selectedIds={pantry}
             onToggle={toggleIngredient}
             disabled={pantryLocked}
             emptyMessage={emptyMessage}
+            header={
+              <PantryFilters
+                groups={query.trim() ? null : groups}
+                category={filtered ? category : null}
+                onSelect={setCategory}
+                showNutrition={showNutrition}
+                onToggleNutrition={() => setShowNutrition((shown) => !shown)}
+                desktop={responsive.isDesktop}
+              />
+            }
+            getRowInfo={(id) => getPantryRowInfo(id, showNutrition)}
             style={styles.list}
             contentContainerStyle={[styles.listContent, { paddingBottom: bottomPadding }]}
             testID="pantry-checklist"
@@ -233,7 +259,7 @@ export default function PantryScreen() {
           />
         </View>
 
-        {!responsive.isDesktop && !isKeyboardVisible ? (
+        {!IS_DEMO && !responsive.isDesktop && !isKeyboardVisible ? (
           <View
             style={[styles.fabContainer, { bottom: Math.max(space.md, insets.bottom) }]}
             pointerEvents="box-none"

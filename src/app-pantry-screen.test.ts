@@ -86,12 +86,12 @@ describe('Pantry screen & image checklist (Prompt 7)', () => {
 
     it('enforces desktop inline scan action and omits floating button on desktop in code contract', () => {
       // Inline desktop action is present
-      expect(pantrySource).toContain('responsive.isDesktop ? (');
+      expect(pantrySource).toContain('!IS_DEMO && responsive.isDesktop ? (');
       expect(pantrySource).toContain('testID="desktop-scan-action"');
       expect(pantrySource).toContain('Scan pantry with a photo');
 
       // Floating button is restricted to phone
-      expect(pantrySource).toContain('!responsive.isDesktop && !isKeyboardVisible ? (');
+      expect(pantrySource).toContain('!IS_DEMO && !responsive.isDesktop && !isKeyboardVisible ? (');
       expect(pantrySource).toContain('testID="scan-camera-button"');
     });
   });
@@ -230,7 +230,7 @@ describe('Pantry screen & image checklist (Prompt 7)', () => {
     });
 
     it('respects safe-area and adjusts list padding for mobile floating camera button', () => {
-      expect(pantrySource).toContain('const bottomPadding = responsive.isDesktop');
+      expect(pantrySource).toContain('IS_DEMO || responsive.isDesktop ? space.xl');
       expect(pantrySource).toContain('88 + Math.max(space.md, insets.bottom)');
     });
 

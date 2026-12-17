@@ -4,11 +4,12 @@ import { PostHogProvider } from 'posthog-react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 
 import { AnalyticsObserver } from '@/components/AnalyticsObserver';
 import { ContinuousOnboardingPrompt } from '@/components/ContinuousOnboardingPrompt';
 import { MobileViewport } from '@/components/MobileViewport';
+import { Text } from '@/components/ui/Text';
 import { isAnalyticsConfigured, isApprovedAnalyticsEvent } from '@/lib/analytics';
 import {
   appGatePhase,
@@ -18,12 +19,14 @@ import {
 } from '@/lib/auth/app-gate';
 import { useAuthSession } from '@/lib/auth/useAuthSession';
 import { useGuestChoice } from '@/lib/auth/guest-access';
+import { DEMO_ROUTES, IS_DEMO } from '@/lib/demo';
 import { getJSON } from '@/lib/storage';
 import { configureMealPrepNotifications } from '@/lib/meal-prep-notifications';
 import { pantrySync } from '@/lib/pantry-sync-live';
 import { queryClient } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
 import { GUEST_PANTRY_KEY, useKitchenStore } from '@/store/kitchen';
+import { palette } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
 import LoadingScreen from './loading';
@@ -47,19 +50,43 @@ const posthogOptions = {
 
 export default function RootLayout() {
   const { isDark } = useTheme();
+  const [demoReady, setDemoReady] = useState(!IS_DEMO);
 
   useEffect(() => {
+    if (IS_DEMO) {
+      setDemoReady(true);
+      return;
+    }
     configureMealPrepNotifications().catch((error: unknown) => {
       console.warn('[notifications] Unable to configure', error);
     });
   }, []);
+
+  // Expo exports without viewport dimensions or the client-side pantry snapshot.
+  // Keep the first demo render identical until React mounts in the browser.
+  if (!demoReady) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: palette.light.bg,
+        }}
+      >
+        <Text variant="heading" style={{ color: palette.light.accent }}>
+          Opening the demo kitchen…
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <AnalyticsProvider>
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider>
           <StatusBar style={isDark ? 'light' : 'dark'} />
-          <PantryAuthObserver />
+          {!IS_DEMO && <PantryAuthObserver />}
           <MobileViewport>
             <AppGate />
           </MobileViewport>
@@ -123,7 +150,7 @@ function PantryAuthObserver() {
 }
 
 function AnalyticsProvider({ children }: { children: ReactNode }) {
-  if (!isAnalyticsConfigured(posthogApiKey)) return children;
+  if (IS_DEMO || !isAnalyticsConfigured(posthogApiKey)) return children;
 
   return (
     <PostHogProvider apiKey={posthogApiKey} options={posthogOptions} autocapture={false}>
@@ -194,13 +221,19 @@ function AppGate() {
     <>
       <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'fade' }}>
         {ROOT_ROUTE_NAMES.map((routeName) => (
-          <Stack.Protected key={routeName} guard={rootRouteIsAvailable(routeName, phase, target)}>
+          <Stack.Protected
+            key={routeName}
+            guard={
+              IS_DEMO ? DEMO_ROUTES.has(routeName) : rootRouteIsAvailable(routeName, phase, target)
+            }
+          >
             <Stack.Screen name={routeName} />
           </Stack.Protected>
         ))}
       </Stack>
       <ContinuousOnboardingPrompt
         enabled={
+          !IS_DEMO &&
           phase === 'ready' &&
           !visitedFirstRunThisSession &&
           target === '/' &&

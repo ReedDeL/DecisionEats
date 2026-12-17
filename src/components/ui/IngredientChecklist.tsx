@@ -27,6 +27,8 @@ interface IngredientChecklistProps {
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
   testID?: string;
+  header?: React.ReactNode;
+  getRowInfo?: (id: IngredientId) => { category: string; details?: React.ReactNode };
   footer?: React.ReactNode;
 }
 
@@ -63,6 +65,8 @@ export function IngredientChecklist({
   style,
   contentContainerStyle,
   testID,
+  header,
+  getRowInfo,
   footer,
 }: IngredientChecklistProps) {
   const { color } = useTheme();
@@ -73,14 +77,14 @@ export function IngredientChecklist({
     const entry = lookupIngredient(id);
     if (!entry) return null;
     const checked = selected.has(id);
-    const presentation = getIngredientPresentation(id);
+    const info = getRowInfo?.(id);
     const focused = focusedId === id;
 
-    return (
+    const checkbox = (
       <Pressable
         accessible
         accessibilityRole="checkbox"
-        accessibilityLabel={entry.displayName}
+        accessibilityLabel={info ? `${entry.displayName}, ${info.category}` : entry.displayName}
         accessibilityHint={
           checked ? 'Double tap to remove from your pantry' : 'Double tap to add to your pantry'
         }
@@ -104,7 +108,7 @@ export function IngredientChecklist({
         <View style={styles.copy}>
           <Text variant="bodyStrong">{entry.displayName}</Text>
           <Text variant="caption" tone="muted">
-            {presentation.detail}
+            {info?.category ?? getIngredientPresentation(id).detail}
           </Text>
         </View>
         <View
@@ -120,6 +124,16 @@ export function IngredientChecklist({
           {checked ? <Icon name="check" size={18} color={color.accentText} /> : null}
         </View>
       </Pressable>
+    );
+
+    // Source links and other details must stay outside the pantry toggle target.
+    return info?.details ? (
+      <View>
+        {checkbox}
+        {info.details}
+      </View>
+    ) : (
+      checkbox
     );
   };
 
@@ -139,6 +153,7 @@ export function IngredientChecklist({
       initialNumToRender={16}
       maxToRenderPerBatch={24}
       windowSize={7}
+      ListHeaderComponent={header ? <View style={styles.headerContainer}>{header}</View> : null}
       ListEmptyComponent={
         <Text variant="caption" tone="muted">
           {emptyMessage}
@@ -152,6 +167,7 @@ export function IngredientChecklist({
 const styles = StyleSheet.create({
   list: { gap: space.sm, paddingBottom: space.xl },
   emptyList: { flexGrow: 1, justifyContent: 'center' },
+  headerContainer: { marginBottom: space.sm },
   footerContainer: {
     marginTop: space.sm,
     gap: space.sm,

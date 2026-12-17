@@ -13,6 +13,7 @@ import { MEAL_SLOT_LABELS, type MealSlot } from '@/contracts/meal-slots';
 import { lookupIngredient } from '@/data/catalog';
 import type { getPlanMealReplacements } from '@/engine/plan-week';
 import { formatDuration, formatFriendlyDate } from '@/lib/format';
+import { replacementTitle } from '@/lib/replacement-title';
 import { space } from '@/theme/tokens';
 
 export function PlanReplacementPicker({
@@ -88,27 +89,30 @@ export function PlanReplacementPicker({
         >
           {replacements
             .slice(0, visibleCount)
-            .map(({ recipe, missingIngredientIds, statedRelaxations }) => (
-              <View key={recipe.id} style={{ gap: space.xs }}>
-                <SelectableCard
-                  title={recipe.title}
-                  selected={selectedId === recipe.id}
-                  role="radio"
-                  subtitle={`${formatDuration(recipe.totalTimeMinutes)} · ${missingIngredientIds.length ? `Missing: ${missingIngredientIds.map((id) => lookupIngredient(id)?.displayName ?? id).join(', ')}` : 'Ready from your pantry'}${statedRelaxations.length ? ` · ${statedRelaxations.map((value) => (value === 'time' ? 'Longer than your selected prep time' : 'Outside your preferred food style')).join(' · ')}` : ''}`}
-                  onPress={() => setSelectedId(recipe.id)}
-                  accessibilityHint="Selects this meal for confirmation"
-                />
-                <ActionButton
-                  label="View recipe"
-                  icon="arrow-right"
-                  accessibilityHint="Opens ingredients and instructions without changing your plan"
-                  accessibilityLabel={`View recipe for ${recipe.title}`}
-                  onPress={() =>
-                    router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })
-                  }
-                />
-              </View>
-            ))}
+            .map(({ recipe, missingIngredientIds, statedRelaxations }) => {
+              const title = replacementTitle(recipe, replacements);
+              return (
+                <View key={recipe.id} style={{ gap: space.xs }}>
+                  <SelectableCard
+                    title={title}
+                    selected={selectedId === recipe.id}
+                    role="radio"
+                    subtitle={`${formatDuration(recipe.totalTimeMinutes)} · ${missingIngredientIds.length ? `Missing: ${missingIngredientIds.map((id) => lookupIngredient(id)?.displayName ?? id).join(', ')}` : 'Ready from your pantry'}${statedRelaxations.length ? ` · ${statedRelaxations.map((value) => (value === 'time' ? 'Longer than your selected prep time' : 'Outside your preferred food style')).join(' · ')}` : ''}`}
+                    onPress={() => setSelectedId(recipe.id)}
+                    accessibilityHint="Selects this meal for confirmation"
+                  />
+                  <ActionButton
+                    label="View recipe"
+                    icon="arrow-right"
+                    accessibilityHint="Opens ingredients and instructions without changing your plan"
+                    accessibilityLabel={`View recipe for ${title}`}
+                    onPress={() =>
+                      router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })
+                    }
+                  />
+                </View>
+              );
+            })}
         </View>
       )}
       {visibleCount < replacements.length ? (
