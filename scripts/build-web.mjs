@@ -7,11 +7,12 @@ import process from 'node:process';
 // local preview is available without reconfiguring the shared Pages project.
 const branch = process.env.CF_PAGES_BRANCH;
 const localDemo = process.argv.includes('--demo');
-if (localDemo && branch && branch !== 'codex/student-beta-demo') {
-  throw new Error('Use the student demo branch or run web:demo outside Pages.');
+const previousPreview = branch === 'codex/student-beta-demo';
+if (localDemo && branch && branch !== 'demo') {
+  throw new Error('Use the demo branch or run web:demo outside Pages.');
 }
-const demo = localDemo || branch === 'codex/student-beta-demo';
-const output = localDemo ? 'output/student-demo/dist' : 'dist';
+const demo = localDemo || branch === 'demo' || previousPreview;
+const output = localDemo ? 'output/demo/dist' : 'dist';
 const env = { ...process.env };
 if (demo) {
   for (const name of Object.keys(env)) {
@@ -34,7 +35,19 @@ if (demo) {
   const html = await readFile(welcome, 'utf8');
   const marker = '<html lang="en">';
   if (!html.includes(marker)) throw new Error('Missing welcome page demo marker');
-  await writeFile(welcome, html.replace(marker, '<html lang="en" data-demo>'));
+  await writeFile(
+    welcome,
+    html
+      .replace(marker, '<html lang="en" data-demo>')
+      .replace('<title>DecisionEats |', '<title>DecisionEats Demo |')
+  );
+  // Preserve existing invitations while keeping the new host canonical.
+  if (previousPreview) {
+    await writeFile(
+      join(output, '_redirects'),
+      '/* https://demo.decisioneats.pages.dev/:splat 302\n'
+    );
+  }
 
   const headers = join(output, '_headers');
   const baseline = await readFile(headers, 'utf8');

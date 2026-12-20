@@ -1,10 +1,10 @@
 # Beta hosting decision
 
-17 December 2026 · Student preview
+December 2026 · Public demo for busy professionals and students
 
-Keep one GitHub repository and one Expo export for the beta. Share the preview
-link ending in `/welcome`. Its call to action opens the actual app at `/` in
-demo mode. This keeps the demo current as Now and Plan change.
+Keep one GitHub repository and one Expo export for the beta. Share [the welcome page](https://demo.decisioneats.pages.dev/welcome).
+Try the live demo opens the sample kitchen. Open full app leads to
+[the production app](https://decisioneats.pages.dev/) without carrying over edits. This keeps the demo current as Now and Plan change.
 
 | Arrangement | Best fit | Tradeoff |
 | --- | --- | --- |
@@ -15,11 +15,12 @@ demo mode. This keeps the demo current as Now and Plan change.
 ## Reproduce the demo
 
 - Run `npm run web:demo` in a local checkout. Serve it with
-  `cd output/student-demo && node ../../scripts/serve-web.mjs`. Open
+  `cd output/demo && node ../../scripts/serve-web.mjs`. Open
   `http://localhost:8081/welcome`. The demo uses a sample pantry in memory.
   Refresh to reset. It requires no credentials.
 - Cloudflare sets [CF_PAGES_BRANCH](https://developers.cloudflare.com/pages/configuration/build-configuration/).
-  Only `codex/student-beta-demo` selects the demo during `npm run web:build`.
+  The `demo` branch selects the demo during `npm run web:build`. The former
+  preview keeps demo isolation and redirects previously shared links to the new host.
   That build excludes public service keys and dotenv files. Other branches
   keep their normal account flow. Never point the production branch at the demo.
 - A demo visit does not register a tester. Ask for feedback on the original

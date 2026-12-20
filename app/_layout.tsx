@@ -8,6 +8,7 @@ import { AppState, Platform, View } from 'react-native';
 
 import { AnalyticsObserver } from '@/components/AnalyticsObserver';
 import { ContinuousOnboardingPrompt } from '@/components/ContinuousOnboardingPrompt';
+import { DemoAppLink } from '@/components/DemoAppLink';
 import { MobileViewport } from '@/components/MobileViewport';
 import { Text } from '@/components/ui/Text';
 import { isAnalyticsConfigured, isApprovedAnalyticsEvent } from '@/lib/analytics';
@@ -54,6 +55,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (IS_DEMO) {
+      document.title = 'DecisionEats Demo';
       setDemoReady(true);
       return;
     }
@@ -88,6 +90,7 @@ export default function RootLayout() {
           <StatusBar style={isDark ? 'light' : 'dark'} />
           {!IS_DEMO && <PantryAuthObserver />}
           <MobileViewport>
+            {IS_DEMO && <DemoAppLink />}
             <AppGate />
           </MobileViewport>
         </SafeAreaProvider>
